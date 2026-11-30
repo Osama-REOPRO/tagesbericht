@@ -127,6 +127,9 @@ fieldset .dash { color: var(--muted); }
   fieldset legend { width: auto; margin-right: 2px; }
 }
 
+.copy-prev {
+  width: 100%; margin-bottom: 10px; border-style: dashed; color: var(--accent); font-weight: 600;
+}
 .row-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
 
 .actions {
@@ -252,9 +255,11 @@ dialog input { width: 100%; }
 /* ============ Print ============ */
 @page { size: A4 portrait; margin: 0; }
 @media print {
-  html, body { background: #fff !important; margin: 0; padding: 0; }
-  #app, #preview { display: none !important; }
-  #print-area { display: block !important; }
-  #print-area .sheet { page-break-after: always; break-after: page; }
-  #print-area .sheet:last-child { page-break-after: auto; break-after: auto; }
+  html, body { background: #fff !important; margin: 0 !important; padding: 0 !important; height: auto !important; min-height: 0 !important; }
+  body > *:not(#print-area) { display: none !important; }
+  #print-area { display: block !important; margin: 0; padding: 0; }
+  /* Slightly shorter than 297mm: Safari rounds up and would otherwise add a blank page */
+  #print-area .sheet { height: 295mm; break-inside: avoid; page-break-inside: avoid; }
+  /* break only BEFORE following sheets, never after the last one */
+  #print-area .sheet + .sheet { break-before: page; page-break-before: always; }
 }

@@ -143,6 +143,13 @@ function renderDay() {
   rowsEl.innerHTML = '';
   day.rows.forEach((r, i) => rowsEl.appendChild(buildRow(r, i)));
   $('addRow').disabled = day.rows.length >= MAX_ROWS;
+  const src = prevDataDay(curDate);
+  const cp = $('copyPrev');
+  cp.hidden = !src;
+  if (src) {
+    const sd = fromISO(src);
+    cp.textContent = `⧉ Von ${DAY_SHORT[sd.getDay()]} ${pad(sd.getDate())}.${pad(sd.getMonth() + 1)}. übernehmen`;
+  }
   renderTotals();
 }
 
@@ -346,13 +353,17 @@ $('addRow').onclick = () => {
   renderDay();
   rowsEl.lastElementChild?.querySelector('.f-desc')?.focus();
 };
-$('copyPrev').onclick = () => {
-  let src = null;
+// most recent earlier day with entries (Monday → Friday, skips empty days)
+function prevDataDay(iso) {
   for (let i = 1; i <= 31; i++) {
-    const iso = toISO(addDays(fromISO(curDate), -i));
-    if (dayHasData(iso)) { src = iso; break; }
+    const d = toISO(addDays(fromISO(iso), -i));
+    if (dayHasData(d)) return d;
   }
-  if (!src) return alert('Kein vorheriger Tag mit Einträgen gefunden.');
+  return null;
+}
+$('copyPrev').onclick = () => {
+  const src = prevDataDay(curDate);
+  if (!src) return;
   if (dayHasData(curDate) && !confirm('Aktuelle Einträge durch die vom ' + fmtDate(fromISO(src)) + ' ersetzen?')) return;
   ensureDay(curDate).rows = getDay(src).rows.filter(rowHasData).map(r => ({ ...r }));
   touch(curDate);
