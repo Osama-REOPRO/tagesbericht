@@ -37,8 +37,23 @@ function isoWeek(d) {
 }
 
 /* ---------- hours helpers ---------- */
+const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+// "7" → 07:00, "730" → 07:30, "1745" → 17:45, "7:5" → 07:05, "17.30" → 17:30
+function normTime(v) {
+  v = String(v || '').trim().replace(/[.,h ]/g, ':');
+  if (!v) return '';
+  let h, m;
+  if (v.includes(':')) [h, m = '0'] = v.split(':');
+  else if (/^\d{1,2}$/.test(v)) [h, m] = [v, '0'];
+  else if (/^\d{3,4}$/.test(v)) [h, m] = [v.slice(0, -2), v.slice(-2)];
+  else return v;
+  if (!/^\d{1,2}$/.test(h) || !/^\d{1,2}$/.test(m)) return v;
+  if (+h === 24 && +m === 0) h = '0';
+  if (+h > 23 || +m > 59) return v;
+  return `${pad(+h)}:${pad(+m)}`;
+}
 function diffHours(from, to) {
-  if (!from || !to) return '';
+  if (!TIME_RE.test(from) || !TIME_RE.test(to)) return '';
   const [h1, m1] = from.split(':').map(Number);
   const [h2, m2] = to.split(':').map(Number);
   let mins = (h2 * 60 + m2) - (h1 * 60 + m1);
@@ -139,8 +154,23 @@ function buildRow(r, i) {
     const f = el.dataset.f;
     inputs[f] = el;
     el.value = r[f] || '';
+    const isTime = el.classList.contains('f-time');
+    if (isTime) {
+      el.classList.toggle('invalid', !!el.value && !TIME_RE.test(el.value));
+      el.addEventListener('change', () => {
+        el.value = normTime(el.value);
+        el.classList.toggle('invalid', !!el.value && !TIME_RE.test(el.value));
+        el.dispatchEvent(new Event('input'));
+      });
+      el.addEventListener('focus', () => el.select());
+    }
     el.addEventListener('input', () => {
       r[f] = el.value;
+      if (isTime && TIME_RE.test(normTime(el.value)) && /^\d{4}$/.test(el.value)) {
+        // typed 4 digits (e.g. 0730) → format immediately
+        el.value = r[f] = normTime(el.value);
+        el.classList.remove('invalid');
+      }
       if (f === 'fz') r.fzManual = !!el.value;
       if (f === 'az') r.azManual = !!el.value;
       if ((f === 'av' || f === 'ab') && !r.fzManual) { r.fz = diffHours(r.av, r.ab); inputs.fz.value = r.fz; }

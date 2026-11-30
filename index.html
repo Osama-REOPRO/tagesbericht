@@ -126,16 +126,16 @@
     <div class="rc-body">
       <fieldset>
         <legend>Anfahrt</legend>
-        <input type="time" data-f="av" aria-label="Anfahrt von">
+        <input type="text" class="f-time" inputmode="numeric" maxlength="5" placeholder="hh:mm" autocomplete="off" data-f="av" aria-label="Anfahrt von">
         <span class="dash">–</span>
-        <input type="time" data-f="ab" aria-label="Anfahrt bis">
+        <input type="text" class="f-time" inputmode="numeric" maxlength="5" placeholder="hh:mm" autocomplete="off" data-f="ab" aria-label="Anfahrt bis">
         <label class="hours"><input type="text" inputmode="decimal" data-f="fz" aria-label="FZ h"><span>h</span></label>
       </fieldset>
       <fieldset>
         <legend>Arbeitszeit</legend>
-        <input type="time" data-f="wv" aria-label="Arbeitszeit von">
+        <input type="text" class="f-time" inputmode="numeric" maxlength="5" placeholder="hh:mm" autocomplete="off" data-f="wv" aria-label="Arbeitszeit von">
         <span class="dash">–</span>
-        <input type="time" data-f="wb" aria-label="Arbeitszeit bis">
+        <input type="text" class="f-time" inputmode="numeric" maxlength="5" placeholder="hh:mm" autocomplete="off" data-f="wb" aria-label="Arbeitszeit bis">
         <label class="hours"><input type="text" inputmode="decimal" data-f="az" aria-label="AZ h"><span>h</span></label>
       </fieldset>
       <fieldset class="ausl">
