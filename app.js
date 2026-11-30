@@ -14,9 +14,16 @@ function load() {
   } catch (e) { /* ignore */ }
   return { monteur: '', days: {}, showWeekend: false, printEmpty: false };
 }
+let savedTimer = null;
 function save(fromSync) {
-  try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
-  catch (e) { alert('Speichern fehlgeschlagen: ' + e.message); }
+  try {
+    localStorage.setItem(STORE_KEY, JSON.stringify(state));
+    const el = document.getElementById('saveState');
+    if (el && !fromSync) {
+      el.textContent = 'Gespeichert ✓'; el.classList.add('show');
+      clearTimeout(savedTimer); savedTimer = setTimeout(() => el.classList.remove('show'), 1500);
+    }
+  } catch (e) { alert('Speichern fehlgeschlagen: ' + e.message); }
   if (!fromSync) scheduleSync();
 }
 let state = load();
@@ -80,13 +87,20 @@ function ensureDay(iso) {
 }
 function touch(iso) { ensureDay(iso).u = Date.now(); }
 const dayHasData = iso => (state.days[iso]?.rows || []).some(rowHasData);
-function cleanupDay(iso) {
-  const d = state.days[iso];
-  if (d && !d.u && !d.rows.some(rowHasData)) delete state.days[iso];
-}
 
 /* ---------- UI state ---------- */
-let curDate = toISO(new Date());
+// Reopen the day that was last viewed (within 12 h), otherwise today
+const VIEW_KEY = 'tagesbericht.view';
+let curDate = (() => {
+  try {
+    const v = JSON.parse(localStorage.getItem(VIEW_KEY));
+    if (v && /^\d{4}-\d{2}-\d{2}$/.test(v.date) && Date.now() - v.at < 12 * 3600e3) return v.date;
+  } catch (e) { /* ignore */ }
+  return toISO(new Date());
+})();
+function rememberView() {
+  try { localStorage.setItem(VIEW_KEY, JSON.stringify({ date: curDate, at: Date.now() })); } catch (e) { /* ignore */ }
+}
 const $ = id => document.getElementById(id);
 const rowsEl = $('rows');
 
@@ -214,6 +228,7 @@ function markTab() {
 }
 
 function renderAll() {
+  rememberView();
   renderWeek();
   renderDay();
 }
@@ -396,7 +411,15 @@ window.addEventListener('beforeprint', () => {
 window.addEventListener('afterprint', () => { $('print-area').innerHTML = ''; });
 
 // Remove blank placeholder rows from storage when leaving the page
-window.addEventListener('pagehide', () => { Object.keys(state.days).forEach(cleanupDay); save(); });
+// Another tab of the app saved → take over its data instead of overwriting it later
+window.addEventListener('storage', e => {
+  if (e.key !== STORE_KEY || !e.newValue) return;
+  state = load();
+  $('monteur').value = state.monteur;
+  renderAll();
+});
+// Ask the browser not to evict our storage
+try { navigator.storage?.persist?.(); } catch (e) { /* ignore */ }
 
 
 /* ---------- sync via private GitHub Gist ---------- */
